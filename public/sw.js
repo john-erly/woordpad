@@ -26,7 +26,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   const data = event.data;
-  if (!data || data.type !== "cache-urls" || !Array.isArray(data.urls)) return;
+  if (!data) return;
+  if (data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type !== "cache-urls" || !Array.isArray(data.urls)) return;
   event.waitUntil(cacheUrls(data.urls));
 });
 
@@ -62,6 +67,8 @@ function isAsset(pathname) {
     pathname === "/og.jpg" ||
     pathname === "/x-banner.jpg" ||
     pathname.startsWith("/splash/") ||
+    pathname.startsWith("/icons/") ||
+    pathname === "/favicon-48.png" ||
     pathname.startsWith("/__grok/icon")
   );
 }

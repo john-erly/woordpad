@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   cellKey,
@@ -9,6 +10,62 @@ import {
   type Point,
 } from "@/lib/game/generate";
 import { MEANINGS } from "@/lib/game/meanings";
+
+function MeaningDialog({
+  word,
+  senses,
+  onClose,
+}: {
+  word: string;
+  senses: readonly { af: string; en: string }[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const ignoreClose = useRef(false);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      ignoreClose.current = true;
+      document.body.style.overflow = previous;
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="meaning-dialog"
+      aria-label={`Betekenis van ${word}`}
+      onClose={() => {
+        if (!ignoreClose.current) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <button type="button" className="dialog-x" aria-label="Maak toe" onClick={onClose}>
+        ×
+      </button>
+      <p className="meaning-word">{word.toLocaleUpperCase("af-ZA")}</p>
+      <div className="meaning-scroll">
+        <ol>
+          {senses.map((sense) => (
+            <li key={`${sense.af}-${sense.en}`}>
+              <span className="meaning-af">{sense.af}</span>
+              <span className="meaning-en">{sense.en}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </dialog>
+  );
+}
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -61,6 +118,8 @@ function Home() {
   const [extras, setExtras] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [meaning, setMeaning] = useState<string | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [syncState, setSyncState] = useState<"idle" | "checking" | "current" | "offline">("idle");
   const [aside, setAside] = useState(false);
   const [path, setPath] = useState<Point[]>([]);
   const [bad, setBad] = useState(false);
@@ -69,6 +128,7 @@ function Home() {
   const pathRef = useRef<Point[]>([]);
   const dragging = useRef(false);
   const missTimer = useRef<number | null>(null);
+  const reloadOnUpdate = useRef(false);
 
   const puzzle = useMemo(() => generateLevel(level), [level]);
   const foundSet = useMemo(() => {
@@ -199,6 +259,46 @@ function Home() {
     remember([]);
   }
 
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onChange = () => {
+      if (!reloadOnUpdate.current) return;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onChange);
+    return () => navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+  }, []);
+
+  async function syncApp() {
+    setSyncState("checking");
+    if (!navigator.onLine) {
+      setSyncState("offline");
+      return;
+    }
+    if (!("serviceWorker" in navigator)) {
+      setSyncState("current");
+      return;
+    }
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) {
+        setSyncState("current");
+        return;
+      }
+      reloadOnUpdate.current = true;
+      await registration.update();
+      if (registration.installing || registration.waiting) {
+        registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+        return;
+      }
+      reloadOnUpdate.current = false;
+      setSyncState("current");
+    } catch {
+      reloadOnUpdate.current = false;
+      setSyncState("offline");
+    }
+  }
+
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (done) return;
     const start = cellAt(event.clientX, event.clientY);
@@ -222,7 +322,20 @@ function Home() {
   return (
     <main className="screen">
       <div className="column">
-        <p className="level">Vlak {level}</p>
+        <div className="topbar">
+          <p className="level">Vlak {level}</p>
+          <button
+            type="button"
+            className="gear"
+            aria-label="Settings"
+            onClick={() => {
+              setSyncState("idle");
+              setSettings(true);
+            }}
+          >
+            <Settings size={22} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
         {level === 1 && foundSet.size === 0 ? <p className="hint">Sleep oor die letters.</p> : null}
         <div className="words" aria-label="Woorde">
               {puzzle.words.map((entry) => {
@@ -364,22 +477,27 @@ function Home() {
           <span className="extra-count">{extras.length}</span>
         </div>
         {meaning && MEANINGS[meaning] ? (
-          <div className="meaning-scrim" onClick={() => setMeaning(null)}>
+          <MeaningDialog
+            word={meaning}
+            senses={MEANINGS[meaning]}
+            onClose={() => setMeaning(null)}
+          />
+        ) : null}
+        {settings ? (
+          <div className="meaning-scrim settings-scrim" onClick={() => setSettings(false)}>
             <div
-              className="meaning-card"
+              className="meaning-card settings-card"
               role="dialog"
-              aria-label={`Betekenis van ${meaning}`}
+              aria-label="Settings"
               onClick={(event) => event.stopPropagation()}
             >
-              <p className="meaning-word">{meaning.toLocaleUpperCase("af-ZA")}</p>
-              <ol>
-                {MEANINGS[meaning].map((sense) => (
-                  <li key={`${sense.af}-${sense.en}`}>
-                    <span className="meaning-af">{sense.af}</span>
-                    <span className="meaning-en">{sense.en}</span>
-                  </li>
-                ))}
-              </ol>
+              <p className="meaning-word">Settings</p>
+              <button type="button" className="sync" onClick={syncApp} disabled={syncState === "checking"}>
+                Sync / update app
+              </button>
+              {syncState === "checking" ? <p className="sync-note">Checking…</p> : null}
+              {syncState === "current" ? <p className="sync-note">Up to date</p> : null}
+              {syncState === "offline" ? <p className="sync-note">No connection</p> : null}
             </div>
           </div>
         ) : null}
