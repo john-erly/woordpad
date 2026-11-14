@@ -10,6 +10,7 @@ import {
   type Point,
 } from "@/lib/game/generate";
 import { MEANINGS } from "@/lib/game/meanings";
+import { APP_VERSION } from "@/lib/version";
 
 function MeaningDialog({
   word,
@@ -128,7 +129,6 @@ function Home() {
   const pathRef = useRef<Point[]>([]);
   const dragging = useRef(false);
   const missTimer = useRef<number | null>(null);
-  const reloadOnUpdate = useRef(false);
 
   const puzzle = useMemo(() => generateLevel(level), [level]);
   const foundSet = useMemo(() => {
@@ -260,13 +260,11 @@ function Home() {
   }
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    const onChange = () => {
-      if (!reloadOnUpdate.current) return;
-      window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onChange);
-    return () => navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("sync")) return;
+    url.searchParams.delete("sync");
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, "", next);
   }, []);
 
   async function syncApp() {
@@ -275,28 +273,22 @@ function Home() {
       setSyncState("offline");
       return;
     }
-    if (!("serviceWorker" in navigator)) {
-      setSyncState("current");
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        await registration?.unregister();
+      }
+    } catch {
+      setSyncState("offline");
       return;
     }
-    try {
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration) {
-        setSyncState("current");
-        return;
-      }
-      reloadOnUpdate.current = true;
-      await registration.update();
-      if (registration.installing || registration.waiting) {
-        registration.waiting?.postMessage({ type: "SKIP_WAITING" });
-        return;
-      }
-      reloadOnUpdate.current = false;
-      setSyncState("current");
-    } catch {
-      reloadOnUpdate.current = false;
-      setSyncState("offline");
-    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("sync", String(Date.now()));
+    window.location.replace(url.href);
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -492,6 +484,7 @@ function Home() {
               onClick={(event) => event.stopPropagation()}
             >
               <p className="meaning-word">Settings</p>
+              <p className="app-version">Version {APP_VERSION}</p>
               <button type="button" className="sync" onClick={syncApp} disabled={syncState === "checking"}>
                 Sync / update app
               </button>

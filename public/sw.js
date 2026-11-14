@@ -1,4 +1,4 @@
-const CACHE = "woordpad-v2";
+const CACHE = "woordpad-v3";
 
 const OFFLINE_SPLASH = `<!doctype html><html lang="af"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Woordpad</title><body style="margin:0;min-height:100dvh;display:grid;place-items:center;background:#17639A;color:#F4EFE6;font-family:sans-serif;text-align:center;padding:24px"><main><h1 style="font-weight:700">Woordpad</h1><p>Geen netwerk nie. Maak dit een keer oop met 'n verbinding.</p></main>`;
 
@@ -89,10 +89,14 @@ async function cacheFirst(request) {
 }
 
 async function networkFirst(request) {
+  const url = new URL(request.url);
+  const bypass = url.searchParams.has("sync");
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
-    if (response.ok) {
+    const response = bypass
+      ? await fetch(url.href, { cache: "reload", credentials: "same-origin" })
+      : await fetch(request);
+    if (response.ok && !bypass) {
       try {
         await cache.put(request, response.clone());
       } catch {

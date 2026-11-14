@@ -245,6 +245,12 @@
   box-shadow: 0 16px 40px rgba(8, 32, 48, 0.28);
 }
 
+.app-version {
+  margin: -4px 0 14px;
+  font-size: 13px;
+  color: #6f6256;
+}
+
 .sync {
   min-height: 44px;
   border: 0;
