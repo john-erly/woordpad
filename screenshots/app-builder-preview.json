@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Woordpad",
+      "hasCanvas": false,
+      "bodyTextLen": 123,
+      "bodyTextHash": "742a790959f5e0f4cf88712988f36b0e2e6f9e2ab9afea512a1786a85f051794",
+      "bodyTextPrefix": "VLAK 1 Sleep oor die letters. K 1 S 1 O 3 O 3 S 1 D 1 D 1 Woordl",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Woordpad",
+      "hasCanvas": false,
+      "bodyTextLen": 123,
+      "bodyTextHash": "742a790959f5e0f4cf88712988f36b0e2e6f9e2ab9afea512a1786a85f051794",
+      "bodyTextPrefix": "VLAK 1 Sleep oor die letters. K 1 S 1 O 3 O 3 S 1 D 1 D 1 Woordl",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
