@@ -1,8 +1,9 @@
-import { i as __toESM } from "../_runtime.mjs";
+import { i as __toESM, n as __exportAll } from "../_runtime.mjs";
 import { K as require_react, _ as createFileRoute, b as require_jsx_runtime, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { t as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-BxjDUody.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-CpJIltM4.js
+var router_CpJIltM4_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -330,7 +331,62 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-B6MLiPH8.css";
+var styles_default = "/assets/styles-D9y_d1-U.css";
+var SPLASHES = [
+	{
+		width: 440,
+		height: 956,
+		ratio: 3
+	},
+	{
+		width: 402,
+		height: 874,
+		ratio: 3
+	},
+	{
+		width: 430,
+		height: 932,
+		ratio: 3
+	},
+	{
+		width: 428,
+		height: 926,
+		ratio: 3
+	},
+	{
+		width: 393,
+		height: 852,
+		ratio: 3
+	},
+	{
+		width: 390,
+		height: 844,
+		ratio: 3
+	},
+	{
+		width: 414,
+		height: 896,
+		ratio: 3
+	},
+	{
+		width: 414,
+		height: 896,
+		ratio: 2
+	},
+	{
+		width: 375,
+		height: 812,
+		ratio: 3
+	},
+	{
+		width: 375,
+		height: 667,
+		ratio: 2
+	}
+];
+function splashHref(width, height, ratio) {
+	return `/splash/apple-${width * ratio}x${height * ratio}.png`;
+}
 var APP_NAME = "Woordpad";
 function RegisterServiceWorker() {
 	(0, import_react.useEffect)(() => {
@@ -364,6 +420,10 @@ var Route$1 = createRootRoute({
 			{
 				name: "theme-color",
 				content: "#17639A"
+			},
+			{
+				name: "apple-mobile-web-app-capable",
+				content: "yes"
 			}
 		],
 		links: [
@@ -371,6 +431,12 @@ var Route$1 = createRootRoute({
 				rel: "icon",
 				type: "image/svg+xml",
 				href: "/favicon.svg"
+			},
+			{
+				rel: "icon",
+				type: "image/png",
+				sizes: "48x48",
+				href: "/favicon-48.png"
 			},
 			{
 				rel: "stylesheet",
@@ -383,7 +449,12 @@ var Route$1 = createRootRoute({
 			{
 				rel: "apple-touch-icon",
 				href: "/__grok/icon-180.png"
-			}
+			},
+			...SPLASHES.map((splash) => ({
+				rel: "apple-touch-startup-image",
+				href: splashHref(splash.width, splash.height, splash.ratio),
+				media: `screen and (device-width: ${splash.width}px) and (device-height: ${splash.height}px) and (-webkit-device-pixel-ratio: ${splash.ratio}) and (orientation: portrait)`
+			}))
 		]
 	}),
 	component: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("html", {
@@ -397,7 +468,7 @@ var Route$1 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-CX4IV97g.mjs");
+var $$splitComponentImporter = () => import("./routes-DoYqvHFc.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",
@@ -412,4 +483,4 @@ function getRouter() {
 	});
 }
 //#endregion
-export { getRouter };
+export { getRouter, router_CpJIltM4_exports as t };

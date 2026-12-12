@@ -61,9 +61,84 @@ function lettersOf(word: string): string[] {
 
 function specFor(level: number): { count: number; maxLen: number; span: number } {
   const count = Math.min(5, 3 + Math.floor((level - 1) / 2));
-  const maxLen = Math.min(6, 4 + Math.floor((level - 1) / 5));
-  const span = Math.min(7, maxLen + 1);
+  const maxLen = Math.min(8, 4 + Math.floor((level - 1) / 5));
+  const span = Math.min(9, maxLen + 1);
   return { count, maxLen, span };
+}
+
+function firstLevelForLength(length: number): number {
+  if (length <= 4) return 1;
+  return 1 + (length - 4) * 5;
+}
+
+const dueByWord = new Map<string, number>();
+
+function scheduleDue(): void {
+  if (dueByWord.size > 0) return;
+  let pointer = 1;
+  for (const word of WORDS) {
+    const length = lettersOf(word).length;
+    if (length < 3) continue;
+    const due = Math.max(pointer, firstLevelForLength(length));
+    dueByWord.set(word, due);
+    pointer = due + 1;
+  }
+}
+
+export function dueLevel(word: string): number | undefined {
+  scheduleDue();
+  return dueByWord.get(word);
+}
+
+const planCache = new Map<number, readonly string[]>();
+
+function lowUseWord(level: number, eligible: readonly string[], avoid: ReadonlySet<string>): string | null {
+  const tail = eligible.slice(Math.floor(eligible.length / 2));
+  const unused = tail.filter((word) => !avoid.has(word));
+  const pool = unused.length > 0 ? unused : tail;
+  if (pool.length === 0) return null;
+  const rng = mulberry32(level * 10007 + 29);
+  return shuffle(pool, rng)[0] ?? null;
+}
+
+export function plannedWords(level: number): readonly string[] {
+  const safe = Math.max(1, Math.floor(level));
+  const cached = planCache.get(safe);
+  if (cached) return cached;
+  scheduleDue();
+  const spec = specFor(safe);
+  const eligible = WORDS.filter((word) => {
+    const length = lettersOf(word).length;
+    return length >= 3 && length <= spec.maxLen;
+  });
+  const used = new Set<string>();
+  for (let previous = 1; previous < safe; previous += 1) {
+    for (const word of plannedWords(previous)) used.add(word);
+  }
+  const missed = [...dueByWord.keys()].filter((word) => {
+    const due = dueByWord.get(word);
+    return due !== undefined && due < safe && !used.has(word);
+  });
+  if (missed.length > 0) {
+    throw new Error(`Words not included by level ${safe - 1}: ${missed.slice(0, 8).join(", ")}`);
+  }
+
+  const overdue = eligible
+    .filter((word) => {
+      const due = dueByWord.get(word);
+      return due !== undefined && due <= safe && !used.has(word);
+    })
+    .sort((a, b) => (dueByWord.get(a) ?? 0) - (dueByWord.get(b) ?? 0));
+  const forced: string[] = [];
+  const reserve = Math.min(spec.count - 2, overdue.length > 0 ? Math.max(1, Math.ceil(overdue.length / 8)) : 0);
+  for (const word of overdue) {
+    if (forced.length >= reserve) break;
+    forced.push(word);
+  }
+  const rare = lowUseWord(safe, eligible, new Set([...used, ...forced]));
+  if (rare && forced.length < spec.count - 1) forced.push(rare);
+  planCache.set(safe, forced);
+  return forced;
 }
 
 function bbox(grid: Map<string, string>, extra: Point[]): { w: number; h: number } {
@@ -248,9 +323,10 @@ export function buildLevel(level: number): Puzzle {
   const safeLevel = Math.max(1, Math.floor(level));
   const rng = mulberry32(safeLevel * 10007 + 17);
   const spec = specFor(safeLevel);
+  const forced = plannedWords(safeLevel);
   const grid = new Map<string, string>();
   const placed: PlacedWord[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>(forced);
 
   const usage = new Map<string, number>();
   const note = (path: Point[]) => {
@@ -260,14 +336,11 @@ export function buildLevel(level: number): Puzzle {
     }
   };
 
-  for (const word of poolFor(spec.maxLen, safeLevel, rng)) {
-    if (placed.length > 0) break;
-    if (lettersOf(word).length < 3) continue;
-    const path = lettersOf(word).map((_, index) => ({ x: index, y: 0 }));
+  for (const word of forced) {
+    const path = placeWord(grid, word, rng, spec.span, usage) ?? placeStraight(grid, word);
     commit(grid, word, path);
     note(path);
     placed.push({ word, path });
-    used.add(word);
   }
 
   let guard = 0;

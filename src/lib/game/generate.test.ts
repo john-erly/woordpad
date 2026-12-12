@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildLevel, cellKey } from "./generate.ts";
+import { buildLevel, cellKey, dueLevel, plannedWords } from "./generate.ts";
+import { WORDS } from "./words.ts";
 
 function spell(puzzle: ReturnType<typeof buildLevel>, path: { x: number; y: number }[]): string {
   return path.map((cell) => puzzle.letters[cellKey(cell.x, cell.y)]).join("");
@@ -58,4 +59,33 @@ test("levels are solvable paths on a shared grid", () => {
     assert.ok(multi >= puzzle.words.length - 1, `level ${level} reused ${multi}`);
   }
   assert.ok(shared > 0, "expected some shared letters");
+});
+
+test("every word is included by the level it is due", () => {
+  let last = 1;
+  for (const word of WORDS) {
+    const due = dueLevel(word);
+    assert.equal(typeof due, "number", word);
+    last = Math.max(last, due ?? 0);
+  }
+  const seen = new Set<string>();
+  for (let level = 1; level <= last; level += 1) {
+    for (const word of plannedWords(level)) seen.add(word);
+  }
+  const missing = WORDS.filter((word) => !seen.has(word));
+  assert.deepEqual(missing, []);
+});
+
+test("a level places its due word and a rarer word", () => {
+  for (const level of [1, 6, 11, 16, 21]) {
+    const puzzle = buildLevel(level);
+    const planned = plannedWords(level);
+    assert.ok(planned.length >= 1);
+    for (const word of planned) {
+      assert.ok(puzzle.words.some((entry) => entry.word === word), `${word} missing on level ${level}`);
+    }
+    const lengths = puzzle.words.map((entry) => Array.from(entry.word).length);
+    const cap = level < 6 ? 4 : level < 11 ? 5 : level < 16 ? 6 : level < 21 ? 7 : 8;
+    assert.ok(Math.max(...lengths) <= cap);
+  }
 });
